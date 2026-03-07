@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from 'react-router';
 import { useState } from 'react';
-import { members } from '../data/members';
+import { useMember } from '../hooks/useMembers';
 import { useCart } from '../context/CartContext';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
@@ -9,14 +9,15 @@ import { Label } from '../components/ui/label';
 import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
-import { Star, MapPin, Languages, Calendar, Clock, ShoppingCart } from 'lucide-react';
+import { Alert, AlertDescription } from '../components/ui/alert';
+import { Star, MapPin, Languages, Calendar, Clock, ShoppingCart, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function MemberDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { addItem } = useCart();
-  const member = members.find(m => m.id === id);
+  const { member, loading, error } = useMember(id);
 
   const [date, setDate] = useState('');
   const [occasion, setOccasion] = useState('');
@@ -24,6 +25,33 @@ export function MemberDetailPage() {
   const [rentalType, setRentalType] = useState<'hourly' | 'daily'>('hourly');
   const [notes, setNotes] = useState('');
 
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 animate-spin text-blue-600 mx-auto mb-4" />
+          <p className="text-gray-600">Loading member details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="max-w-md w-full">
+          <Alert variant="destructive" className="mb-4">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+          <Button onClick={() => navigate('/browse')} className="w-full">Browse Members</Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Not found state
   if (!member) {
     return (
       <div className="min-h-screen flex items-center justify-center">

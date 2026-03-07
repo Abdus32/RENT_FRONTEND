@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Star, MapPin } from 'lucide-react';
-import { Member } from '../data/members';
+import { Member } from '../types/member';
 import { Card, CardContent } from './ui/card';
 import { Badge } from './ui/badge';
 import { ImageWithFallback } from './figma/ImageWithFallback';

@@ -1,11 +1,12 @@
 import { Link } from 'react-router';
-import { Heart, Shield, Clock, Users, UserPlus, DollarSign } from 'lucide-react';
-import { members } from '../data/members';
+import { Heart, Shield, Clock, Users, UserPlus, DollarSign, Loader2 } from 'lucide-react';
+import { useFeaturedMembers } from '../hooks/useMembers';
 import { MemberCard } from '../components/MemberCard';
 import { Button } from '../components/ui/button';
+import { Alert, AlertDescription } from '../components/ui/alert';
 
 export function HomePage() {
-  const featuredMembers = members.slice(0, 4);
+  const { members: featuredMembers, loading, error } = useFeaturedMembers(4);
 
   return (
     <div className="min-h-screen">
@@ -85,17 +86,34 @@ export function HomePage() {
             <p className="text-lg text-gray-600">Meet some of our most popular rental family members</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            {featuredMembers.map((member) => (
-              <MemberCard key={member.id} member={member} />
-            ))}
-          </div>
+          {loading && (
+            <div className="flex justify-center items-center py-20">
+              <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+              <span className="ml-3 text-gray-600">Loading featured members...</span>
+            </div>
+          )}
 
-          <div className="text-center">
-            <Link to="/browse">
-              <Button size="lg">View All Members</Button>
-            </Link>
-          </div>
+          {error && (
+            <Alert variant="destructive" className="mb-8">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          {!loading && !error && (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                {featuredMembers.map((member) => (
+                  <MemberCard key={member.id} member={member} />
+                ))}
+              </div>
+
+              <div className="text-center">
+                <Link to="/browse">
+                  <Button size="lg">View All Members</Button>
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       </section>
 

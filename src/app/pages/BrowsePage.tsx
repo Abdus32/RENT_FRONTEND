@@ -1,48 +1,29 @@
-import { useState, useMemo } from 'react';
-import { members } from '../data/members';
+import { useState, useMemo, useEffect } from 'react';
+import { useMembers } from '../hooks/useMembers';
 import { MemberCard } from '../components/MemberCard';
 import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Badge } from '../components/ui/badge';
-import { Search } from 'lucide-react';
+import { Alert, AlertDescription } from '../components/ui/alert';
+import { Search, Loader2 } from 'lucide-react';
 
 export function BrowsePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<string>('rating');
+  const [sortBy, setSortBy] = useState<'rating' | 'price-low' | 'price-high' | 'reviews'>('rating');
 
+  // Fetch members with filters
+  const { members, loading, error } = useMembers({
+    search: searchQuery,
+    role: roleFilter,
+    sortBy: sortBy,
+  });
+
+  // Get unique roles for filter dropdown
   const roles = useMemo(() => {
     const uniqueRoles = Array.from(new Set(members.map(m => m.role)));
     return ['all', ...uniqueRoles];
-  }, []);
-
-  const filteredAndSortedMembers = useMemo(() => {
-    let filtered = members.filter(member => {
-      const matchesSearch = 
-        member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        member.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        member.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        member.traits.some(trait => trait.toLowerCase().includes(searchQuery.toLowerCase()));
-
-      const matchesRole = roleFilter === 'all' || member.role === roleFilter;
-
-      return matchesSearch && matchesRole;
-    });
-
-    // Sort
-    switch (sortBy) {
-      case 'rating':
-        return filtered.sort((a, b) => b.rating - a.rating);
-      case 'price-low':
-        return filtered.sort((a, b) => a.hourlyRate - b.hourlyRate);
-      case 'price-high':
-        return filtered.sort((a, b) => b.hourlyRate - a.hourlyRate);
-      case 'reviews':
-        return filtered.sort((a, b) => b.reviewCount - a.reviewCount);
-      default:
-        return filtered;
-    }
-  }, [searchQuery, roleFilter, sortBy]);
+  }, [members]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -95,26 +76,44 @@ export function BrowsePage() {
           </div>
         </div>
 
-        {/* Results */}
-        <div className="mb-6">
-          <p className="text-gray-600">
-            Showing <span className="font-semibold">{filteredAndSortedMembers.length}</span> of{' '}
-            <span className="font-semibold">{members.length}</span> members
-          </p>
-        </div>
+        {/* Loading State */}
+        {loading && (
+          <div className="flex justify-center items-center py-20">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+            <span className="ml-3 text-gray-600">Loading members...</span>
+          </div>
+        )}
 
-        {/* Members Grid */}
-        {filteredAndSortedMembers.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredAndSortedMembers.map((member) => (
-              <MemberCard key={member.id} member={member} />
-            ))}
-          </div>
-        ) : (
-          <div className="bg-white p-12 rounded-lg text-center">
-            <p className="text-gray-600 mb-2">No members found matching your criteria</p>
-            <p className="text-sm text-gray-500">Try adjusting your filters or search query</p>
-          </div>
+        {/* Error State */}
+        {error && (
+          <Alert variant="destructive" className="mb-8">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        {/* Results */}
+        {!loading && !error && (
+          <>
+            <div className="mb-6">
+              <p className="text-gray-600">
+                Showing <span className="font-semibold">{members.length}</span> member{members.length !== 1 ? 's' : ''}
+              </p>
+            </div>
+
+            {/* Members Grid */}
+            {members.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {members.map((member) => (
+                  <MemberCard key={member.id} member={member} />
+                ))}
+              </div>
+            ) : (
+              <div className="bg-white p-12 rounded-lg text-center">
+                <p className="text-gray-600 mb-2">No members found matching your criteria</p>
+                <p className="text-sm text-gray-500">Try adjusting your filters or search query</p>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

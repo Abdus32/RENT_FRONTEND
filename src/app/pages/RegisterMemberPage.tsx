@@ -8,8 +8,9 @@ import { Textarea } from '../components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Checkbox } from '../components/ui/checkbox';
 import { Badge } from '../components/ui/badge';
-import { UserPlus, Upload, X } from 'lucide-react';
+import { UserPlus, Upload, X, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { submitMemberApplication } from '../services/registrationService';
 
 const roleOptions = [
   'Mother', 'Father', 'Sister', 'Brother', 
@@ -47,6 +48,7 @@ export function RegisterMemberPage() {
   const [selectedTraits, setSelectedTraits] = useState<string[]>([]);
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>([]);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -108,7 +110,7 @@ export function RegisterMemberPage() {
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (selectedTraits.length === 0) {
@@ -124,9 +126,51 @@ export function RegisterMemberPage() {
       return;
     }
 
-    // Simulate application submission
-    toast.success('Application submitted successfully! We will review your profile and contact you within 3-5 business days.');
-    navigate('/');
+    try {
+      setIsSubmitting(true);
+
+      // Submit application through the API service
+      const response = await submitMemberApplication({
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        age: parseInt(formData.age),
+        gender: formData.gender,
+        email: formData.email,
+        phone: formData.phone,
+        address: formData.address,
+        city: formData.city,
+        state: formData.state,
+        zip: formData.zip,
+        height: parseInt(formData.height),
+        weight: parseInt(formData.weight),
+        ethnicity: formData.ethnicity,
+        hairColor: formData.hairColor,
+        eyeColor: formData.eyeColor,
+        role: formData.role,
+        education: formData.education,
+        occupation: formData.occupation,
+        experience: formData.experience,
+        description: formData.description,
+        traits: selectedTraits,
+        languages: selectedLanguages,
+        occasions: selectedOccasions,
+        hobbies: formData.hobbies,
+        specialSkills: formData.specialSkills,
+        availability: formData.availability,
+        hourlyRate: parseInt(formData.hourlyRate),
+        dailyRate: parseInt(formData.dailyRate),
+      });
+
+      if (response.success) {
+        toast.success('Application submitted successfully! We will review your profile and contact you within 3-5 business days.');
+        navigate('/');
+      }
+    } catch (error) {
+      toast.error('Failed to submit application. Please try again.');
+      console.error('Submission error:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -599,10 +643,17 @@ export function RegisterMemberPage() {
 
           {/* Submit Button */}
           <div className="flex gap-4">
-            <Button type="submit" size="lg" className="flex-1">
-              Submit Application
+            <Button type="submit" size="lg" className="flex-1" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Submitting...
+                </>
+              ) : (
+                'Submit Application'
+              )}
             </Button>
-            <Button type="button" variant="outline" size="lg" onClick={() => navigate('/')}>
+            <Button type="button" variant="outline" size="lg" onClick={() => navigate('/')} disabled={isSubmitting}>
               Cancel
             </Button>
           </div>

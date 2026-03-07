@@ -48,6 +48,9 @@ export function Footer() {
 
         <div className="border-t mt-8 pt-8 text-center text-sm text-gray-600">
           <p>&copy; 2026 RentAFamily. All rights reserved.</p>
+          <Link to="/admin/login" className="text-xs text-gray-400 hover:text-gray-600 mt-2 inline-block">
+            Admin
+          </Link>
         </div>
       </div>
     </footer>

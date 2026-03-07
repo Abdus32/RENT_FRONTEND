@@ -6,13 +6,15 @@ import { Card, CardContent } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Separator } from '../components/ui/separator';
-import { CreditCard, Lock } from 'lucide-react';
+import { CreditCard, Lock, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { createBookings, processPayment } from '../services/bookingService';
 
 export function CheckoutPage() {
   const { items, getTotal, clearCart } = useCart();
   const navigate = useNavigate();
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -36,13 +38,55 @@ export function CheckoutPage() {
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Simulate payment processing
-    toast.success('Booking confirmed! Check your email for details.');
-    clearCart();
-    navigate('/bookings');
+    try {
+      setIsProcessing(true);
+
+      // Process payment
+      const paymentResponse = await processPayment(
+        total,
+        'credit_card',
+        {
+          cardNumber: formData.cardNumber,
+          cardName: formData.cardName,
+          expiry: formData.expiry,
+          cvv: formData.cvv,
+        }
+      );
+
+      if (!paymentResponse.success) {
+        throw new Error('Payment failed');
+      }
+
+      // Create bookings
+      const bookingResponse = await createBookings({
+        items,
+        customerInfo: {
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          email: formData.email,
+          phone: formData.phone,
+          address: formData.address,
+          city: formData.city,
+          state: formData.state,
+          zip: formData.zip,
+        },
+        paymentMethod: 'credit_card',
+      });
+
+      if (bookingResponse.success) {
+        toast.success('Booking confirmed! Check your email for details.');
+        clearCart();
+        navigate('/bookings');
+      }
+    } catch (error) {
+      toast.error('Failed to process booking. Please try again.');
+      console.error('Checkout error:', error);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   if (items.length === 0) {
@@ -283,8 +327,15 @@ export function CheckoutPage() {
                     </div>
                   </div>
 
-                  <Button type="submit" className="w-full mt-6" size="lg">
-                    Complete Booking
+                  <Button type="submit" className="w-full mt-6" size="lg" disabled={isProcessing}>
+                    {isProcessing ? (
+                      <>
+                        <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      'Complete Booking'
+                    )}
                   </Button>
 
                   <p className="text-xs text-gray-500 text-center mt-4">
