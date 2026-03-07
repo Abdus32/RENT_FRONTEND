@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router';
 import { Lock, User, AlertCircle } from 'lucide-react';
 import { loginAdmin } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
-
+import { Link } from 'react-router';
+import { Home } from 'lucide-react';
+import { Button } from '../components/ui/button';
 export function AdminLoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -117,12 +119,13 @@ export function AdminLoginPage() {
         </form>
 
         {/* Demo Credentials Info */}
-        <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          <p className="text-xs text-gray-600 text-center">
-            <span className="font-semibold">Demo Credentials:</span><br />
-            Username: <code className="bg-gray-200 px-1 py-0.5 rounded">admin</code> | 
-            Password: <code className="bg-gray-200 px-1 py-0.5 rounded">admin123</code>
-          </p>
+         <div className="flex justify-center">
+       <Link to="/">
+          <Button size="sm">
+            <Home className="w-5 h-5 mr-2" />
+            Back to Home
+          </Button>
+        </Link>
         </div>
       </div>
     </div>
